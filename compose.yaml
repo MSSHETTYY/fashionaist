@@ -1,0 +1,92 @@
+# FashionAIst: the whole stack, free and local.
+#
+#   docker compose up --build                 # core: Postgres+pgvector, AI service, backend, frontend
+#   docker compose --profile llm up --build   # + Ollama (local LLM) for written RAG answers
+#
+# Then open http://localhost:5173 and sign in as customer@fashionaist.demo / demo1234.
+name: fashionaist
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: fashionaist
+      POSTGRES_USER: fashionaist
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-fashionaist}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fashionaist -d fashionaist"]
+      interval: 5s
+      retries: 20
+
+  ai-service:
+    build:
+      context: ./ai-service
+      args:
+        # "semantic" bakes the free bge-small embedding model (~130 MB) into the image.
+        # Set AI_EXTRAS= and EMBEDDING_PROVIDER=hash for a smaller image with the instant hash embedder.
+        EXTRAS: ${AI_EXTRAS-semantic}
+    environment:
+      FASHIONAIST_VISION_PROVIDER: ${VISION_PROVIDER:-mock}
+      FASHIONAIST_EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-fastembed}
+      FASHIONAIST_ANSWER_PROVIDER: ${ANSWER_PROVIDER:-extractive}
+      FASHIONAIST_OLLAMA_URL: http://ollama:11434
+      FASHIONAIST_OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:3b}
+    ports:
+      - "8000:8000"
+
+  backend:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/fashionaist
+      DB_USER: fashionaist
+      DB_PASSWORD: ${DB_PASSWORD:-fashionaist}
+      AI_SERVICE_URL: http://ai-service:8000
+      INTERNAL_BASE_URL: http://backend:8080
+      IMAGE_DIR: /data/images
+      JWT_SECRET: ${JWT_SECRET:-ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kLTMyYnl0ZXMhIQ==}
+      IMAGE_URL_SECRET: ${IMAGE_URL_SECRET:-dev-only-image-url-secret-change-me}
+      DEMO_SEED: ${DEMO_SEED:-true}
+    volumes:
+      - images:/data/images
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+  # Optional free local LLM for written (not just quoted) RAG answers. CPU is fine for a 3B model.
+  ollama:
+    image: ollama/ollama:0.12.6
+    profiles: ["llm"]
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  ollama-pull:
+    image: ollama/ollama:0.12.6
+    profiles: ["llm"]
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["/bin/sh", "-c", "sleep 3 && ollama pull ${OLLAMA_MODEL:-llama3.2:3b}"]
+    restart: "no"
+
+volumes:
+  pgdata:
+  images:
+  ollama:

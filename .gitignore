@@ -1,0 +1,19 @@
+# build output
+backend/target/
+frontend/dist/
+**/node_modules/
+**/__pycache__/
+**/*.egg-info/
+**/.pytest_cache/
+**/.venv/
+
+# local data and secrets
+backend/data/
+data/
+.env
+
+# editors
+.idea/
+.vscode/
+*.iml
+.DS_Store

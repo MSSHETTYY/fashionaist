@@ -1,0 +1,28 @@
+[project]
+name = "fashionaist"
+version = "0.2.0"
+description = "FashionAIst internal AI service (vision, embeddings, search parsing, RAG answers)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+]
+
+[project.optional-dependencies]
+# Real semantic embeddings: BAAI/bge-small-en-v1.5 via ONNX Runtime (~130 MB model, CPU, free).
+semantic = ["fastembed>=0.4"]
+# Local Marqo-FashionCLIP provider (week 6). Heavy: ~600 MB of weights + torch.
+clip = ["open_clip_torch>=2.26", "torch>=2.4", "pillow>=11", "scikit-learn>=1.5", "httpx>=0.27"]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["fashionaist*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

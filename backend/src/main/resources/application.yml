@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: fashionaist
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/fashionaist}
+    username: ${DB_USER:fashionaist}
+    password: ${DB_PASSWORD:fashionaist}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 8MB
+
+fashionaist:
+  jwt:
+    # Base64 HMAC-SHA256 secret, at least 32 bytes. Override in every real environment.
+    secret: ${JWT_SECRET:ZGV2LW9ubHktc2VjcmV0LWNoYW5nZS1tZS1pbi1wcm9kLTMyYnl0ZXMhIQ==}
+    ttl-minutes: ${JWT_TTL_MINUTES:120}
+  demo:
+    seed: ${DEMO_SEED:true}
+    password: ${DEMO_PASSWORD:demo1234}
+  ai:
+    base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:20}
+    # Answers from a local CPU model (Ollama) can take a while; the extractive default is instant.
+    answer-timeout-seconds: ${AI_ANSWER_TIMEOUT_SECONDS:90}
+  storage:
+    dir: ${IMAGE_DIR:./data/images}
+    # HMAC secret for the short-lived image URLs given to the AI service. Override in every real environment.
+    url-secret: ${IMAGE_URL_SECRET:dev-only-image-url-secret-change-me}
+    # How the AI service reaches this backend (http://backend:8080 inside Docker Compose).
+    internal-base-url: ${INTERNAL_BASE_URL:http://localhost:8080}
+    retention-days: ${IMAGE_RETENTION_DAYS:30}
+  rag:
+    knowledge-k: 5
+    product-k: 4
+    # Passages below this cosine similarity are dropped instead of padding the prompt with noise.
+    # -1 = use the cut-off the embedding model reports (hash 0.15, bge-small 0.60); set a value to override.
+    min-similarity: ${RAG_MIN_SIMILARITY:-1}
+  indexer:
+    initial-delay-ms: 5000
+    interval-ms: 60000
+  pricing:
+    base:
+      GOWN: 4500
+      LEHENGA: 7500
+    fabric-multiplier:
+      COTTON: 0.8
+      CHIFFON: 1.0
+      SATIN: 1.2
+      SILK: 1.6
+      VELVET: 1.5
+    embellishment:
+      FLORAL_EMBROIDERY: 1200
+      SEQUINS: 900
+      ZARI_BORDER: 1500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
